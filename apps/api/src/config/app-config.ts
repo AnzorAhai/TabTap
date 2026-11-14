@@ -36,6 +36,11 @@ export interface AppConfig {
   backgroundJobs: boolean;
   /** Where unexpected errors are reported; without it they only go to the logs. */
   sentryDsn?: string;
+  /**
+   * Secret that encrypts guest profiles. Without it (possible only in production, which
+   * has no built-in one) the API doesn't offer guest profiles at all.
+   */
+  guestDataKey?: string;
   posConnectorType: PosConnectorType;
   paymentProviderType: PaymentProviderType;
   mockPaymentFlow: MockPaymentFlow;
@@ -52,6 +57,9 @@ const POS_CONNECTOR_TYPES: readonly PosConnectorType[] = ["mock", "demo"];
 const PAYMENT_PROVIDER_TYPES: readonly PaymentProviderType[] = ["mock", "stripe"];
 const MOCK_PAYMENT_FLOWS: readonly MockPaymentFlow[] = ["instant", "manual"];
 const BOOLEANS = ["true", "false"] as const;
+/** Outside production, so profiles work with no setup. Never protects real guests' details. */
+const DEV_GUEST_DATA_KEY = "tabtap-development-only-guest-data-key";
+const GUEST_DATA_KEY_MIN_LENGTH = 32;
 
 const DEV_CORS_ORIGINS = [
   "http://localhost:5173",
@@ -166,6 +174,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     problems.push("STRIPE_SECRET_KEY is required when PAYMENT_PROVIDER_TYPE=stripe");
   }
 
+  let guestDataKey = env.GUEST_DATA_KEY?.trim() || undefined;
+  if (guestDataKey && guestDataKey.length < GUEST_DATA_KEY_MIN_LENGTH) {
+    problems.push(`GUEST_DATA_KEY must be at least ${GUEST_DATA_KEY_MIN_LENGTH} characters of random text`);
+  }
+  if (!guestDataKey && !isProduction) guestDataKey = DEV_GUEST_DATA_KEY;
+
   const config: AppConfig = {
     nodeEnv,
     isProduction,
@@ -183,6 +197,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     bcvRateUrl: baseUrl(problems, "BCV_RATE_URL", env.BCV_RATE_URL, "https://ve.dolarapi.com/v1/dolares/oficial"),
     backgroundJobs: oneOf(problems, "BACKGROUND_JOBS", env.BACKGROUND_JOBS, BOOLEANS, "true") === "true",
     sentryDsn: env.SENTRY_DSN?.trim() || undefined,
+    guestDataKey,
     posConnectorType: oneOf(problems, "POS_CONNECTOR_TYPE", env.POS_CONNECTOR_TYPE, POS_CONNECTOR_TYPES, "mock"),
     paymentProviderType,
     mockPaymentFlow: oneOf(problems, "MOCK_PAYMENT_FLOW", env.MOCK_PAYMENT_FLOW, MOCK_PAYMENT_FLOWS, "instant"),

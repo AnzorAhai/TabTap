@@ -101,10 +101,13 @@ export function PaymentDone({
   receipt,
   billFullyPaid,
   onBack,
+  onRemember,
 }: {
   receipt: ReceiptView | null;
   billFullyPaid: boolean;
   onBack: () => void;
+  /** Set when the guest has no saved profile yet: offers to save their details. */
+  onRemember?: () => void;
 }) {
   const { t } = useI18n();
   const install = useInstallPrompt();
@@ -122,6 +125,15 @@ export function PaymentDone({
         {receipt && (
           <section className="paper">
             <ReceiptDetails receipt={receipt} />
+          </section>
+        )}
+        {onRemember && (
+          <section className="remember">
+            <h2>{t.rememberTitle}</h2>
+            <p className="muted">{t.rememberHint}</p>
+            <button type="button" className="primary" onClick={onRemember}>
+              {t.rememberAction}
+            </button>
           </section>
         )}
         <div className="after-actions">

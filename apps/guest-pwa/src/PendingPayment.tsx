@@ -2,6 +2,7 @@ import { minorToDecimal, type PaymentView } from "@tabtap/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { useI18n } from "./i18n";
+import { notePayerDetails, useGuestProfile } from "./profile";
 import { CopyButton, IconHandCash, Spinner } from "./ui";
 
 /** The demo card gateway's "bank confirmed / declined" buttons (dev builds, or when enabled for a demo). */
@@ -148,14 +149,20 @@ export function PendingPayment(props: Props) {
 
 function ProofForm({ payment, busy, run, onUpdate }: Props) {
   const { t } = useI18n();
+  const { profile } = useGuestProfile();
   const [reference, setReference] = useState("");
-  const [payerPhone, setPayerPhone] = useState("");
-  const [payerBank, setPayerBank] = useState("");
-  const [payerName, setPayerName] = useState("");
+  // Until the guest types something else, these come from their saved profile.
+  const [typedPhone, setPayerPhone] = useState<string | null>(null);
+  const [typedBank, setPayerBank] = useState<string | null>(null);
+  const [typedName, setPayerName] = useState<string | null>(null);
+  const payerPhone = typedPhone ?? profile?.phone ?? "";
+  const payerBank = typedBank ?? profile?.bank ?? "";
+  const payerName = typedName ?? (profile ? `${profile.firstName} ${profile.lastName}` : "");
   const isPagoMovil = payment.method === "pago_movil";
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    notePayerDetails(isPagoMovil ? { phone: payerPhone, bank: payerBank } : { name: payerName });
     void run(async () =>
       onUpdate(
         await api.submitProof(payment.id, {

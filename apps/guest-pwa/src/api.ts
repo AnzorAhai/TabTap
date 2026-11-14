@@ -1,4 +1,13 @@
-import type { CreatePaymentRequest, PaymentView, ReceiptView, SubmitProofRequest, TableBillView } from "@tabtap/shared";
+import type {
+  CreatePaymentRequest,
+  GuestMeView,
+  GuestProfileSavedView,
+  PaymentView,
+  ReceiptView,
+  SaveGuestProfileRequest,
+  SubmitProofRequest,
+  TableBillView,
+} from "@tabtap/shared";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -33,7 +42,39 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(res.status, message);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+// Which saved profile is this browser's: a random token from the server. The server also
+// sets it as a cookie that scripts can't read and browsers keep for longer; the copy here
+// covers browsers that don't send that cookie (the API on another site than the app).
+const GUEST_TOKEN_KEY = "tabtap.guest";
+
+function guestToken(): string | null {
+  try {
+    return localStorage.getItem(GUEST_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function keepGuestToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(GUEST_TOKEN_KEY, token);
+    else localStorage.removeItem(GUEST_TOKEN_KEY);
+  } catch {
+    // the cookie alone will have to do
+  }
+}
+
+function guestRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = guestToken();
+  return request<T>(path, {
+    ...init,
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
 }
 
 export const api = {
@@ -70,4 +111,21 @@ export const api = {
   receipt: (paymentId: string) => request<ReceiptView>(`/payments/${paymentId}/receipt`),
 
   eventsUrl: (billId: string) => `${API_URL}/bills/${billId}/events`,
+
+  /** Whether this browser has a saved profile, and its details. */
+  guestMe: () => guestRequest<GuestMeView>("/guest/me"),
+
+  saveGuestProfile: async (body: SaveGuestProfileRequest) => {
+    const saved = await guestRequest<GuestProfileSavedView>("/guest/profile", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+    if (saved.token) keepGuestToken(saved.token);
+    return saved;
+  },
+
+  deleteGuestProfile: async () => {
+    await guestRequest<void>("/guest/profile", { method: "DELETE" });
+    keepGuestToken(null);
+  },
 };

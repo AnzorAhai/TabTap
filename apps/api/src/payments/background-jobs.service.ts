@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
 import { reportError } from "../common/error-reporting";
 import { APP_CONFIG, AppConfig } from "../config/app-config";
+import { GuestProfilesRepository } from "../data/guest-profiles.repository";
 import { SessionsRepository } from "../data/sessions.repository";
 import { BcvRateService } from "../rates/bcv-rate.service";
 import { PaymentsService } from "./payments.service";
@@ -24,6 +25,7 @@ export class BackgroundJobsService implements OnApplicationBootstrap, OnApplicat
     private readonly payments: PaymentsService,
     private readonly posSync: PosSyncService,
     private readonly sessions: SessionsRepository,
+    private readonly guestProfiles: GuestProfilesRepository,
     private readonly bcv: BcvRateService,
   ) {}
 
@@ -55,6 +57,7 @@ export class BackgroundJobsService implements OnApplicationBootstrap, OnApplicat
       if (Date.now() - this.lastCleanup > CLEANUP_EVERY_MS) {
         this.lastCleanup = Date.now();
         await this.sessions.deleteExpired();
+        await this.guestProfiles.deleteAbandoned();
       }
     } catch (err) {
       this.logger.error("Background job tick failed", err instanceof Error ? err.stack : err);

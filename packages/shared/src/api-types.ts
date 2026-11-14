@@ -528,3 +528,45 @@ export interface DemoPosView {
 export interface AddDemoLineRequest {
   menuItemId: string;
 }
+
+// ---------------------------------------------------------------------------
+// Guest profile: payer details a guest saves once and reuses in every restaurant.
+
+/** Identity document kinds (Venezuela): cédula V/E, RIF J/G, passport P. */
+export const GUEST_DOCUMENT_TYPES = ["V", "E", "J", "G", "P"] as const;
+export type GuestDocumentType = (typeof GUEST_DOCUMENT_TYPES)[number];
+
+export const GUEST_NAME_MAX_LENGTH = 50;
+export const GUEST_BANK_MAX_LENGTH = 60;
+export const GUEST_DOCUMENT_NUMBER_PATTERN = /^[A-Za-z0-9]{5,12}$/;
+export const GUEST_PHONE_PATTERN = /^[0-9+\-\s()]{7,20}$/;
+
+export interface GuestProfile {
+  firstName: string;
+  lastName: string;
+  documentType: GuestDocumentType;
+  documentNumber: string;
+  phone: string;
+  /** The bank the guest usually pays from. */
+  bank?: string;
+}
+
+/** PUT /guest/profile */
+export interface SaveGuestProfileRequest extends GuestProfile {
+  /** Must be true when the profile is first saved: the guest agrees to TabTap keeping these details. */
+  consent?: boolean;
+}
+
+/** GET /guest/me */
+export interface GuestMeView {
+  /** False when this server doesn't offer profiles; the guest app then hides everything about them. */
+  enabled: boolean;
+  /** The profile this browser is linked to, if any. */
+  profile: GuestProfile | null;
+}
+
+export interface GuestProfileSavedView {
+  profile: GuestProfile;
+  /** Set when this browser was just linked to the profile: keep it and send it as a Bearer token. */
+  token?: string;
+}

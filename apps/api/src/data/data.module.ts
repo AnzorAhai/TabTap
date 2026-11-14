@@ -5,6 +5,7 @@ import { BillsRepository } from "./bills.repository";
 import { DemoPosRepository } from "./demo-pos.repository";
 import { EqualSplitsRepository } from "./equal-splits.repository";
 import { ExchangeRatesRepository } from "./exchange-rates.repository";
+import { GuestProfilesRepository } from "./guest-profiles.repository";
 import { PaymentMethodsRepository } from "./payment-methods.repository";
 import { PaymentsRepository } from "./payments.repository";
 import { PosSyncRepository } from "./pos-sync.repository";
@@ -27,6 +28,7 @@ const providers = [
   TenantsRepository,
   UsersRepository,
   SessionsRepository,
+  GuestProfilesRepository,
   BillEventsService,
   BcvRateService,
 ];

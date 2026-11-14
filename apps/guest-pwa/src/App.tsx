@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "./api";
 import { BillFlow } from "./BillFlow";
 import { errorText, useI18n } from "./i18n";
+import { useGuestProfile } from "./profile";
+import { ProfileScreen } from "./ProfileScreen";
 import { useInstallPrompt } from "./pwa";
 import { IconAlert, IconOffline, Logo, MessageScreen, Spinner } from "./ui";
 import { useTableBill } from "./useTableBill";
@@ -14,11 +16,20 @@ export default function App() {
 function Landing() {
   const { t } = useI18n();
   const install = useInstallPrompt();
+  const { profile } = useGuestProfile();
+  const [showProfile, setShowProfile] = useState(false);
+  if (showProfile) return <ProfileScreen onClose={() => setShowProfile(false)} />;
   return (
     <MessageScreen icon={<Logo size={72} />} title={t.landingTitle} hint={t.landingHint}>
       {install && (
         <button type="button" className="secondary" onClick={install}>
           {t.install}
+        </button>
+      )}
+      {/* Without a table to pay at, the only reason to come here is to see or delete what was saved. */}
+      {profile && (
+        <button type="button" className="link" onClick={() => setShowProfile(true)}>
+          {t.profileOpen(profile.firstName)}
         </button>
       )}
     </MessageScreen>

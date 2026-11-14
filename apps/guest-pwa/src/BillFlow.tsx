@@ -16,10 +16,12 @@ import { errorText, useI18n } from "./i18n";
 import { ItemsStep, SharesStep } from "./ChooseSteps";
 import { PaymentDone, ReceiptsList } from "./Receipt";
 import { PendingPayment } from "./PendingPayment";
+import { useGuestProfile } from "./profile";
+import { ProfileScreen } from "./ProfileScreen";
 import { loadActivePayment, loadReceipts, rememberActivePayment, saveReceipt } from "./receipts";
 import { IconBill, IconCheck, IconChevron, IconDish, IconPeople, TopBar } from "./ui";
 
-type Step = "bill" | "items" | "shares" | "checkout";
+type Step = "bill" | "items" | "shares" | "checkout" | "profile";
 
 /** Random key for one "Pay" tap; crypto.randomUUID needs HTTPS, getRandomValues doesn't. */
 function newIdempotencyKey(): string {
@@ -48,6 +50,7 @@ export function BillFlow({
   refresh: () => Promise<void>;
 }) {
   const { t } = useI18n();
+  const guest = useGuestProfile();
   const { bill } = view;
   const billId = bill.id;
 
@@ -71,6 +74,9 @@ export function BillFlow({
     window.scrollTo(0, 0);
   }
   useEffect(() => {
+    // A reloaded tab keeps the step its history entry had, while the page starts over at
+    // the bill; without this, "back" would later land on that stale step.
+    window.history.replaceState({ step: "bill" }, "");
     const onPop = (e: PopStateEvent) => setStep((e.state as { step?: Step } | null)?.step ?? "bill");
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -215,9 +221,19 @@ export function BillFlow({
         receipt={receipts.find((r) => r.paymentId === payment.id) ?? null}
         billFullyPaid={fullyPaid}
         onBack={() => setPayment(null)}
+        // Right after typing their details to pay is when saving them makes most sense.
+        onRemember={
+          guest.enabled && !guest.profile
+            ? () => {
+                setPayment(null);
+                go("profile");
+              }
+            : undefined
+        }
       />
     );
   }
+  if (step === "profile") return <ProfileScreen onClose={() => window.history.back()} />;
 
   const open = bill.status === "open" || bill.status === "partially_paid";
   const screen: Step = open ? step : "bill";
@@ -303,6 +319,13 @@ export function BillFlow({
         )}
         {open && <ModeChooser view={view} onChoose={startMode} />}
         <ReceiptsList receipts={receipts} />
+        {guest.enabled && (
+          <p className="profile-link">
+            <button type="button" className="link" onClick={() => go("profile")}>
+              {guest.profile ? t.profileOpen(guest.profile.firstName) : t.profileOffer}
+            </button>
+          </p>
+        )}
       </main>
     </div>
   );

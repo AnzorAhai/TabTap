@@ -30,6 +30,12 @@ services:
       # Blueprint syncs apply it (sync: false values would have to be set by hand).
       - key: ADMIN_APP_URL
         value: https://tab-tap-admin.vercel.app
+      # Encrypts guest profiles. Render makes a random value once and keeps it. Without
+      # this variable guest profiles are switched off; changing it makes saved profiles
+      # unreadable. Keep a copy somewhere safe: database backups are useless for
+      # profiles without it.
+      - key: GUEST_DATA_KEY
+        generateValue: true
       # demo: the waiter's screen in the admin panel is the POS (docs/DEMO.md)
       - key: POS_CONNECTOR_TYPE
         value: demo

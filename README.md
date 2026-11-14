@@ -123,6 +123,30 @@ Add `--password <password>` to set the password directly and skip the link.
 Table QR codes carry a random 128-bit token (`?table=…`); owners and managers can issue a new
 one per table ("Новый QR"), which immediately invalidates the printed code.
 
+## Guest profiles
+
+A guest can save their payer details once (name, identity document, phone, bank) and never type
+them again, in any restaurant: the guest app offers it right after a payment, and from then on
+fills them into the payment forms. The profile is an account on the server, not data in the phone.
+There is no password and no sign-in: the browser that saved a profile holds a random token and is
+recognized by it. On a new phone the guest enters the details once more (sign-in on another
+device is not built yet).
+
+- The details are stored encrypted (AES-256-GCM) with the secret in `GUEST_DATA_KEY`; of the
+  token only a hash is stored. Restaurants have no access: the tables are closed to the
+  restaurant-scoped database role, and staff see only what a guest sends with a payment.
+- The token is kept twice: in the browser's storage (sent as `Authorization: Bearer`), and in an
+  `HttpOnly` cookie. Safari clears script-written storage after a week without a visit, so the
+  cookie is what makes a profile last on iPhones. Browsers only send it when the guest app and
+  the API are on **one site** (for example `tabtap.example` and `api.tabtap.example`); on
+  `vercel.app` + `onrender.com` only the stored copy works.
+- "Mis datos" in the guest app shows the details partly hidden, and lets the guest change or
+  delete them. Deleting removes the profile from the server. Browsers that stay away for two
+  years are forgotten, and with the last one the profile.
+- Without `GUEST_DATA_KEY` in production the API switches profiles off and the guest app hides
+  them. Changing the secret makes the profiles saved so far unreadable (guests are asked to save
+  again), so keep a copy of it apart from the database backups.
+
 ## Local development
 
 Requirements: Node.js 24 (see `.nvmrc`; 22.12+ works) and npm. For the database, either run
@@ -186,6 +210,9 @@ Environment variables to set in the Render dashboard:
 - `GUEST_APP_URL` — the guest app's URL, used for the QR links in the admin panel.
 - `ADMIN_APP_URL` — the admin panel's URL, used in invite links. **Required** in production; set
   in `render.yaml` (it isn't secret), so the Blueprint applies it.
+- `GUEST_DATA_KEY` — encrypts guest profiles. `render.yaml` asks Render to generate it once; if
+  the variable doesn't appear after a Blueprint sync, add 32+ random characters by hand. Copy the
+  value somewhere safe.
 
 All variables are described in `apps/api/.env.example`.
 

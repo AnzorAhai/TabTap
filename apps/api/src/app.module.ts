@@ -12,6 +12,7 @@ import { DataModule } from "./data/data.module";
 import { DatabaseModule } from "./database/database.module";
 import { TenantScopeInterceptor } from "./database/tenant-scope.interceptor";
 import { DemoPosModule } from "./demo-pos/demo-pos.module";
+import { GuestsModule } from "./guests/guests.module";
 import { HealthController } from "./health/health.controller";
 import { PaymentsModule } from "./payments/payments.module";
 
@@ -30,6 +31,7 @@ import { PaymentsModule } from "./payments/payments.module";
     AuthModule,
     BillsModule,
     PaymentsModule,
+    GuestsModule,
     AdminModule,
     DemoPosModule,
   ],

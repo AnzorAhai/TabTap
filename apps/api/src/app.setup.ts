@@ -17,6 +17,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.enableCors({
     origin: config.corsOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    // For the guest profile cookie (guests.controller.ts). Staff sign-ins are Bearer
+    // tokens, so no other route acts on a cookie.
+    credentials: true,
     maxAge: 600,
   });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));

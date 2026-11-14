@@ -60,6 +60,23 @@ describe("loadConfig", () => {
     expect(problems).toEqual([expect.stringContaining("CORS_ORIGINS"), expect.stringContaining("ADMIN_APP_URL")]);
   });
 
+  it("has a guest data secret outside production, and only a given one in production", () => {
+    const production = {
+      NODE_ENV: "production",
+      CORS_ORIGINS: "https://a.example",
+      ADMIN_APP_URL: "https://b.example",
+    };
+    const DATABASE_URL = "postgresql://db/tabtap";
+
+    expect(loadConfig({ DATABASE_URL }).guestDataKey).toBeTruthy();
+    expect(loadConfig({ DATABASE_URL, ...production }).guestDataKey).toBeUndefined();
+    const secret = "k".repeat(44);
+    expect(loadConfig({ DATABASE_URL, ...production, GUEST_DATA_KEY: secret }).guestDataKey).toBe(secret);
+    expect(problemsOf({ DATABASE_URL, GUEST_DATA_KEY: "too short" })).toEqual([
+      expect.stringContaining("GUEST_DATA_KEY"),
+    ]);
+  });
+
   it("reports every problem at once", () => {
     const problems = problemsOf({
       DATABASE_URL: "postgresql://db/tabtap",

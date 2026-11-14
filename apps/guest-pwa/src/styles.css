@@ -954,7 +954,93 @@ section h2 + * {
   display: none;
 }
 
+/* Guest profile */
+
+.remember {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.remember .primary {
+  margin-top: 8px;
+}
+
+.profile-link {
+  text-align: center;
+}
+
+.danger {
+  color: var(--bad);
+}
+
+.profile-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-form .document {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+}
+
+.profile-form .document input {
+  min-width: 0;
+}
+
+.profile-form select {
+  min-height: 50px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+}
+
+.profile-form .consent {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.profile-form .consent input {
+  flex: none;
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
+.profile-rows {
+  margin-top: 0;
+}
+
+.profile-rows div {
+  padding: 6px 0;
+}
+
+.profile-rows dd {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
 /* Messages */
+
+.banner-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
 
 .banner {
   padding: 12px 14px;
